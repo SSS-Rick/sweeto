@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sweeto System Architecture & UI Master Blueprint</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-purple: #8b5cf6;
+            --accent-pink: #ec4899;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 32px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(to right, #ec4899, #8b5cf6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 32px 0 16px 0;
+            color: var(--accent-cyan);
+            border-bottom: 2px solid var(--card-border);
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        .card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            color: var(--accent-pink);
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+        li strong {
+            color: var(--text-main);
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+        }
+        .flow-container {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 32px;
+            overflow-x: auto;
+        }
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 16px;
+            border-radius: 12px;
+            border-left: 5px solid var(--accent-purple);
+        }
+        .step-num {
+            font-weight: 800;
+            color: var(--accent-pink);
+            font-size: 1.2rem;
+            min-width: 36px;
+        }
+        .step-content strong {
+            color: var(--text-main);
+            display: block;
+            margin-bottom: 4px;
+        }
+        .step-content p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+        th {
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+        td {
+            color: var(--text-muted);
+        }
+        td strong {
+            color: var(--text-main);
+        }
+        .footer {
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: 48px;
+            font-size: 0.875rem;
+            padding-bottom: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Sweeto (Gato) Architecture & UI Master Blueprint</h1>
+            <p class="subtitle">Complete Technical & UI Specification for Algeria's On-Demand Artisanal Cake Marketplace</p>
+        </header>
+
+        <!-- Executive Summary & Feasibility -->
+        <div class="grid">
+            <div class="card">
+                <h3>Feasibility & Stack <span class="badge">100% Ready</span></h3>
+                <ul>
+                    <li><strong>Backend:</strong> Rust (Axum + Tokio + sqlx) for high-performance concurrency and zero runtime overhead.</li>
+                    <li><strong>Database:</strong> PostgreSQL 16+ using UUIDs and Centimes (BIGINT, 1 DZD = 100 Centimes) to eliminate floating-point drift.</li>
+                    <li><strong>Real-time:</strong> WebSockets for instant order broadcasting and live SLA countdown tracking.</li>
+                    <li><strong>Driver Dispatch:</strong> Ephemeral HMAC-secured web links sent via WhatsApp for instant courier access without app downloads.</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>Design System & UI Specs</h3>
+                <ul>
+                    <li><strong>Customer PWA:</strong> Cream background (`#FCF8F6`), Sweeto Purple (`#B02A5B`), 390px mobile-first responsive layout with Arabic RTL support (`HomeAr.dc.html`).</li>
+                    <li><strong>Bakery Portal:</strong> Dark theme (`#1D1D1F`) with Pink accent (`#F0709A`), order priority queues, and live countdown timers.</li>
+                    <li><strong>Components:</strong> Glassmorphism cards, progressive checkout, ingredient allergen disclosures, and dynamic pricing calculators.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- End-to-End Workflow -->
+        <div class="section-title">⚡ End-to-End Tri-Party Workflow</div>
+        <div class="flow-container">
+            <div class="flow-step" style="border-left-color: var(--accent-pink);">
+                <div class="step-num">01</div>
+                <div class="step-content">
+                    <strong>Customer Browses & Orders (Main.dc.html → Home.dc.html → Order.dc.html)</strong>
+                    <p>Customer selects a local bakery in their commune, configures cake size, custom inscription, add-ons (macarons, candles), and checkout timing (ASAP or scheduled).</p>
+                </div>
+            </div>
+            <div class="flow-step" style="border-left-color: var(--accent-purple);">
+                <div class="step-num">02</div>
+                <div class="step-content">
+                    <strong>10-Minute SLA Engine Activated (BakeryOrders.dc.html)</strong>
+                    <p>Order triggers WebSocket alert on Bakery dashboard. Strict response countdown begins: T &lt; 1 min (+50 pts), 1-10 mins (+10 pts), T &gt; 10 mins (-25 pts penalty &amp; automated customer fallback).</p>
+                </div>
+            </div>
+            <div class="flow-step" style="border-left-color: var(--accent-cyan);">
+                <div class="step-num">03</div>
+                <div class="step-content">
+                    <strong>Bakery Confirmation & Preparation (BakeryOrder.dc.html)</strong>
+                    <p>Bakery accepts order, places quick call to customer if needed, updates status to "Baking", and prepares the cake according to precise size and custom text instructions.</p>
+                </div>
+            </div>
+            <div class="flow-step" style="border-left-color: var(--accent-amber);">
+                <div class="step-num">04</div>
+                <div class="step-content">
+                    <strong>Ephemeral Driver Dispatch & WhatsApp Link</strong>
+                    <p>When ready, bakery marks order ready, generating a secure one-time HMAC token link shared with the courier via WhatsApp. Courier opens lightweight web app with turn-by-turn routing.</p>
+                </div>
+            </div>
+            <div class="flow-step" style="border-left-color: var(--accent-green);">
+                <div class="step-num">05</div>
+                <div class="step-content">
+                    <strong>Secure PIN Handshake & Completion (Done.dc.html)</strong>
+                    <p>Upon delivery, customer hands 4-digit secure PIN to driver. Driver enters PIN on web app to cryptographically finalize the transaction and update ledger.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- UI Pages Mapping -->
+        <div class="section-title">📱 UI Pages & Design Map</div>
+        <div class="grid">
+            <div class="card">
+                <h3>Customer App Pages (PWA)</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <tr><th>Page</th><th>File</th><th>Description</th></tr>
+                        <tr><td><strong>Sign In</strong></td><td>Main.dc.html</td><td>Phone auth &amp; greeting</td></tr>
+                        <tr><td><strong>Cakes Catalog</strong></td><td>Home.dc.html</td><td>Wilaya/commune filter &amp; grid</td></tr>
+                        <tr><td><strong>Cake Detail</strong></td><td>Cake.dc.html</td><td>Ingredients, lead time, specs</td></tr>
+                        <tr><td><strong>Make It Yours</strong></td><td>Order.dc.html</td><td>Size, extras, custom text checkout</td></tr>
+                        <tr><td><strong>Order Placed</strong></td><td>Done.dc.html</td><td>Timeline &amp; status tracking</td></tr>
+                        <tr><td><strong>My Orders</strong></td><td>CustomerOrders.dc.html</td><td>Active orders &amp; order history</td></tr>
+                        <tr><td><strong>Arabic RTL</strong></td><td>HomeAr.dc.html</td><td>Localized right-to-left layout</td></tr>
+                        <tr><td><strong>Edge States</strong></td><td>States.dc.html</td><td>Loading, no results, offline</td></tr>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Bakery Portal Pages</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <tr><th>Page</th><th>File</th><th>Description</th></tr>
+                        <tr><td><strong>Sign In</strong></td><td>BakerySignin.dc.html</td><td>Bakery staff authentication</td></tr>
+                        <tr><td><strong>Orders Dashboard</strong></td><td>BakeryOrders.dc.html</td><td>Active queue &amp; SLA timers</td></tr>
+                        <tr><td><strong>Order Detail</strong></td><td>BakeryOrder.dc.html</td><td>Accept/decline &amp; status steps</td></tr>
+                        <tr><td><strong>Cake Menu</strong></td><td>BakeryMenu.dc.html</td><td>Inventory &amp; stock toggles</td></tr>
+                        <tr><td><strong>Add a Cake</strong></td><td>BakeryAdd.dc.html</td><td>Photos, pricing, size variants</td></tr>
+                        <tr><td><strong>Earnings Report</strong></td><td>BakeryEarnings.dc.html</td><td>Weekly net &amp; 10% fee tracking</td></tr>
+                        <tr><td><strong>Shop Settings</strong></td><td>BakerySettings.dc.html</td><td>Hours, delivery radius, pause</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Sweeto Architecture &amp; UI Master Blueprint — Ready for Execution &amp; Collaboration
+        </div>
+    </div>
+</body>
+</html>

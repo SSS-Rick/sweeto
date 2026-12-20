@@ -1,0 +1,18 @@
+[workspace]
+members = ["sweeto-shared", "sweeto-db", "sweeto-api"]
+resolver = "2"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+sqlx = { version = "0.8", features = ["postgres", "runtime-tokio", "tls-rustls", "macros", "migrate"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["trace"] }
+axum = "0.7"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["serde", "v4"] }
+argon2 = "0.5"
+secrecy = { version = "0.8", features = ["serde"] }
