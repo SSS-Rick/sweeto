@@ -3,9 +3,12 @@
 //! Uses Axum 0.7, runs on a single thread for now.
 //! Database connection pool created from `DATABASE_URL` env var.
 
-use axum::{routing::get, Router};
+use axum::{
+    routing::{get, post},
+    Json, Router,
+};
 use serde::Deserialize;
-use sweeto_shared::Money;
+use sweeto_shared::{DbCommand, DbCommandResult, Money};
 use tower_http::trace::TraceLayer;
 
 mod handlers;
@@ -32,9 +35,59 @@ async fn main() {
             .unwrap_or_else(default_port),
     };
 
+    // Connect to the database
+    let database_url =
+        std::env::var("DATABASE_URL").unwrap_or_else(|_| "postgres://localhost/sweeto".to_string());
+    let pool = sweeto_db::connect(&database_url).await.unwrap();
+
     let app = Router::new()
         .route("/health", get(handlers::health))
         .route("/api/v1/money", get(handlers::demo_money))
+        .route(
+            "/db/create_bakery",
+            post(|axum::Json(command): axum::Json<DbCommand>| async move {
+                let result = sweeto_db::translate_and_execute(&pool, command).await;
+                match result {
+                    Ok(r) => Json(r),
+                    Err(e) => Json(DbCommandResult {
+                        status: "error".to_string(),
+                        message: e.to_string(),
+                        data: None,
+                        warnings: None,
+                    }),
+                }
+            }),
+        )
+        .route(
+            "/db/create_cake",
+            post(|axum::Json(command): axum::Json<DbCommand>| async move {
+                let result = sweeto_db::translate_and_execute(&pool, command).await;
+                match result {
+                    Ok(r) => Json(r),
+                    Err(e) => Json(DbCommandResult {
+                        status: "error".to_string(),
+                        message: e.to_string(),
+                        data: None,
+                        warnings: None,
+                    }),
+                }
+            }),
+        )
+        .route(
+            "/db/create_order",
+            post(|axum::Json(command): axum::Json<DbCommand>| async move {
+                let result = sweeto_db::translate_and_execute(&pool, command).await;
+                match result {
+                    Ok(r) => Json(r),
+                    Err(e) => Json(DbCommandResult {
+                        status: "error".to_string(),
+                        message: e.to_string(),
+                        data: None,
+                        warnings: None,
+                    }),
+                }
+            }),
+        )
         .layer(TraceLayer::new_for_http());
 
     let addr = format!("0.0.0.0:{}", cfg.port);

@@ -10,6 +10,7 @@ use tracing::info;
 
 pub mod migrations;
 pub mod queries;
+pub mod translator;
 
 /// Default connection pool size for VPS with modest resources.
 pub const MAX_CONNECTIONS: u32 = 5;
@@ -25,9 +26,12 @@ pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
 }
 
 /// Run any pending migrations on startup. This is the only place migrations are applied.
-pub async fn run_migrations(pool: &PgPool, migrations_dir: &std::path::Path) -> Result<(), sqlx::Error> {
+pub async fn run_migrations(
+    pool: &PgPool,
+    migrations_dir: &std::path::Path,
+) -> Result<(), sqlx::Error> {
     let mut migrator = sqlx::migrate::Migrator::default();
-    
+
     for entry in std::fs::read_dir(migrations_dir)? {
         let entry = entry?;
         let path = entry.path();
@@ -35,7 +39,7 @@ pub async fn run_migrations(pool: &PgPool, migrations_dir: &std::path::Path) -> 
             migrator = migrator.add(path);
         }
     }
-    
+
     migrator.run(pool).await?;
     info!("All migrations applied successfully");
     Ok(())

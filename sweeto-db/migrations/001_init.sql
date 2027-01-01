@@ -1,105 +1,116 @@
 -- Initial schema for Sweeto cake marketplace
--- Compatible with Postgres 14+
+-- Compatible with Postgres 14+ (using BIGSERIAL instead of UUIDs)
 
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- NOTE: Removed uuid-ossp extension since we use BIGSERIAL for IDs
 
--- Bakery profile (owner of cakes)
+-- 1. BAKERY PROFILE (owner of cakes)
 CREATE TABLE bakeries (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id BIGSERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     phone TEXT NOT NULL UNIQUE,
     address TEXT NOT NULL,
     commune TEXT NOT NULL,
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     delivery_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    delivery_fee_dzd INTEGER NOT NULL DEFAULT 500,
-    free_delivery_above_dzd INTEGER,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    delivery_fee_centimes BIGINT NOT NULL DEFAULT 50000, -- 500.00 DZD in centimes
+    free_delivery_above_centimes BIGINT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Cake items offered by bakeries
+-- 2. CAKE ITEMS OFFERED BY BAKERIES
 CREATE TABLE cakes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    bakery_id UUID NOT NULL REFERENCES bakeries(id) ON DELETE CASCADE,
+    id BIGSERIAL PRIMARY KEY,
+    bakery_id BIGINT NOT NULL REFERENCES bakeries(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
     description TEXT,
-    image_url TEXT,
-    is_ready_now BOOLEAN NOT NULL DEFAULT TRUE,       -- ReadyNow vs MadeToOrder
-    lead_time_minutes INTEGER,                           -- Only for MadeToOrder
-    base_price_dzd INTEGER NOT NULL,
+    production_mode TEXT NOT NULL DEFAULT 'ready_now', -- 'ready_now' or 'made_to_order'
+    lead_time_minutes BIGINT NOT NULL DEFAULT 0,
+    base_price_centimes BIGINT NOT NULL,
+    image_url TEXT NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Size options for a cake
+-- 3. SIZE VARIANTS & SPECIFICATIONS
 CREATE TABLE cake_sizes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    cake_id UUID NOT NULL REFERENCES cakes(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,           -- "Small", "Medium", "Large"
-    weight_g INTEGER,             -- Optional weight hint
-    price_delta_dzd INTEGER NOT NULL DEFAULT 0,  -- Difference from base
-    sort_order INTEGER NOT NULL DEFAULT 0
+    id BIGSERIAL PRIMARY KEY,
+    cake_id BIGINT NOT NULL REFERENCES cakes(id) ON DELETE CASCADE,
+    label TEXT NOT NULL,           -- e.g., '6-8 Servings (20cm)'
+    price_delta_centimes BIGINT NOT NULL DEFAULT 0,
+    sort_order BIGINT NOT NULL DEFAULT 0
 );
 
--- Optional extras (macarons, candles, etc.)
-CREATE TABLE extras (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    bakery_id UUID NOT NULL REFERENCES bakeries(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    description TEXT,
-    price_dzd INTEGER NOT NULL,
-    is_available BOOLEAN NOT NULL DEFAULT TRUE
+-- 4. SWEET ADD-ONS & COMPLIMENTS
+CREATE TABLE bakery_extras (
+    id BIGSERIAL PRIMARY KEY,
+    bakery_id BIGINT NOT NULL REFERENCES bakeries(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,            -- e.g., 'Macaron Box (6 pcs)', 'Golden Sparkler'
+    price_centimes BIGINT NOT NULL,
+    is_in_stock BOOLEAN NOT NULL DEFAULT TRUE
 );
 
--- Customers (phone is primary identifier, we don't require accounts)
+-- 5. CUSTOMER IDENTITY RECORD
 CREATE TABLE customers (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id BIGSERIAL PRIMARY KEY,
     phone TEXT NOT NULL UNIQUE,
-    name TEXT,
-    notification_preference TEXT,  -- 'push', 'sms', 'whatsapp'
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    full_name TEXT,
+    commune TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Orders (the two-sided marketplace transaction)
+-- 6. ORDER TRANSACTION LEDGER
 CREATE TABLE orders (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-    bakery_id UUID NOT NULL REFERENCES bakeries(id) ON DELETE CASCADE,
-    cake_id UUID NOT NULL REFERENCES cakes(id),
-    size_id UUID REFERENCES cake_sizes(id),
-    
-    chosen_at TIMESTAMPTZ NOT NULL DEFAULT now(),      -- When the order was placed
-    responded_at TIMESTAMPTZ,                           -- When bakery accepted/rejected
-    baking_started_at TIMESTAMPTZ,
-    ready_at TIMESTAMPTZ,
-    delivery_started_at TIMESTAMPTZ,
-    delivered_at TIMESTAMPTZ,
+    id BIGSERIAL PRIMARY KEY,
+    order_number BIGSERIAL UNIQUE,
+    customer_id BIGINT NOT NULL REFERENCES customers(id),
+    bakery_id BIGINT NOT NULL REFERENCES bakeries(id),
+    cake_id BIGINT NOT NULL REFERENCES cakes(id),
+    size_id BIGINT REFERENCES cake_sizes(id),
 
-    status TEXT NOT NULL CHECK (status IN ('placed', 'negotiating', 'baking', 'ready', 'out_for_delivery', 'delivered', 'cancelled', 'declined')),
-    
-    total_dzd INTEGER NOT NULL,
-    sweeto_fee_dzd INTEGER NOT NULL,
-    
-    delivery_method TEXT NOT NULL CHECK (delivery_method IN ('delivery', 'pickup')),
-    delivery_fee_dzd INTEGER NOT NULL DEFAULT 0,
+    fulfillment TEXT NOT NULL CHECK (fulfillment IN ('delivery', 'pickup')),
     delivery_address TEXT,
-    
-    contact_notes TEXT,
-    custom_message TEXT,
-    customer_extra_ids UUID[],  -- Array of selected extras
-    
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+
+    cake_price_centimes BIGINT NOT NULL,
+    extras_price_centimes BIGINT NOT NULL DEFAULT 0,
+    total_price_centimes BIGINT NOT NULL,
+    platform_fee_centimes BIGINT NOT NULL, -- Sweeto 10% take,
+
+    cake_custom_text VARCHAR(100),         -- Inscription piped onto cake
+    order_notes TEXT,
+
+    status TEXT NOT NULL DEFAULT 'placed',
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    responded_at TIMESTAMPTZ,
+    ready_at TIMESTAMPTZ,
+    delivered_at TIMESTAMPTZ
 );
 
--- Bakery response score (for quality incentive)
-CREATE TABLE bakery_response_scores (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    bakery_id UUID NOT NULL REFERENCES bakeries(id) ON DELETE CASCADE,
-    order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    response_seconds INTEGER NOT NULL,
-    points INTEGER NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+-- 7. SELECTED EXTRAS PER ORDER
+CREATE TABLE order_selected_extras (
+    order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    extra_id BIGINT NOT NULL REFERENCES bakery_extras(id),
+    price_at_order_centimes BIGINT NOT NULL,
+    PRIMARY KEY (order_id, extra_id)
+);
+
+-- 8. DRIVER DISPATCH TOKENS (EPHEMERAL DISPATCH LINK)
+CREATE TABLE driver_dispatch_tokens (
+    token_hash VARCHAR(64) PRIMARY KEY, -- SHA-256 hash of random 32-byte secret
+    order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    claimed_at TIMESTAMPTZ
+);
+
+-- 9. BAKERY AUDIT & SLA LEDGER
+CREATE TABLE bakery_sla_logs (
+    id BIGSERIAL PRIMARY KEY,
+    bakery_id BIGINT NOT NULL REFERENCES bakeries(id),
+    order_id BIGINT NOT NULL REFERENCES orders(id),
+    elapsed_seconds INTEGER NOT NULL,
+    points_awarded INTEGER NOT NULL,
+    logged_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
